@@ -97,7 +97,7 @@ countSquaresPart2 i ((j:q):qq) n c =
   countSquaresPart2 i (q:qq) n (c + newSquares)
 
 -- it takes 6 seconds on my computer. That’s a lot, but I did lots of
--- optimisations! I took it down at 6 from… 53 seconds!
+-- optimisations! I took it down to 6 seconds starting from… 53 seconds!
 solvePartTwo :: [String] -> Int -> Int
 solvePartTwo l n = countSquaresPart2 0 positions n 0
   where positions = indexes l
