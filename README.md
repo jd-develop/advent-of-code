@@ -10,4 +10,4 @@ I’m doing 2025 in OCaml with one rule: never do anything imperative.
 
 ### 2026
 I’ll try (keyword: *try*) to do this year in Haskell, we’ll se how it goes…
-Also, this time I won’t wake up at 6 like in sup, that’s too much.
+Also, this time I won’t wake up at 6 like in sup, that’s too early.
