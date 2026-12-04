@@ -3,12 +3,6 @@ openInput path =
   fmap lines content
   where content = readFile path
 
-filterMap :: (a -> Maybe b) -> [a] -> [b]
-filterMap _ [] = []
-filterMap f (x:q) =
-  case f x of
-    Just y -> y:filterMap f q
-    Nothing -> filterMap f q
 
 -- string, remaining of the pattern, reversed start of the pattern
 matchPattern :: String -> String -> String -> Bool
