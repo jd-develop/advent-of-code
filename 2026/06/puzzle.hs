@@ -1,3 +1,4 @@
+import GHC.Float
 import Data.Maybe
 import Data.Bifunctor
 
@@ -113,8 +114,54 @@ solvePartOne g =
       middle  = length path `div` 2
   in path !! middle
 
-solvePartTwo :: [(Int, [Int])] -> ()
-solvePartTwo _ = ()
+
+--------- PART 2 ----------
+
+nextCoordinates :: (Int, Int) -> Int -> Bool -> ((Int, Int), Bool)
+nextCoordinates (i, j) len right
+  | j == len-1 && right     = ((i+1, len-1), False)
+  | j == 0     && not right = ((i+1, 0), True)
+  | right                   = ((i, j+1), right)
+  | otherwise               = ((i, j-1), right)
+
+
+-- zigzag path, coordinates constraints, current coordinates, line length,
+-- going to the right, currently known coordinates offset, known 2026
+-- coordinates without offset applied
+--  -> coordinates offset if the first one is the current coordinates knowing
+--     the constraints + coordinates of 2026 without the offset applied
+findCoordinatesOffset ::
+  [Int] -> [(Int, (Int, Int))] -> (Int, Int) -> Int -> Bool -> Maybe (Int, Int)
+  -> Maybe (Int, Int) -> Maybe ((Int, Int), (Int, Int))
+findCoordinatesOffset [] _ _ _ _ offset coord2026 =
+  case (offset, coord2026) of
+    (Just o, Just c) -> Just (o, c)
+    _                -> Nothing
+findCoordinatesOffset (x:q) constraints (i, j) len right offset coord2026 =
+  case (lookup x constraints, offset) of
+    (Nothing, _)                 ->
+      findCoordinatesOffset q constraints ij len right' offset coord2026'
+    (Just (ix, jx), Nothing)     ->
+      findCoordinatesOffset q constraints ij len right' (Just (ix-i, jx-j)) coord2026'
+    (Just (ix, jx), Just (io, jo))
+      | io == ix-i && jo == jx-j ->
+        findCoordinatesOffset q constraints ij len right' offset coord2026'
+      | otherwise                -> Nothing
+  where (ij, right') = nextCoordinates (i, j) len right
+        coord2026'   | x == 2026 = Just (i, j)
+                     | otherwise = coord2026
+
+
+solvePartTwo :: [(Int, [Int])] -> (Int, Int)
+solvePartTwo g =
+  let corners = findCorners g
+      paths = map (\start -> zigzag g [(start, 0)] 0 start) corners
+      lenline = (round . sqrt . int2Float . length) (head paths)
+      constraints = [(1, (47, 30)), (2, (29, 59)), (3, (56, 35))]
+      possibleOffsets = mapMaybe (\path -> findCoordinatesOffset path constraints (0, 0) lenline True Nothing Nothing) paths
+      ((oi, oj), (i2026, j2026)) = head possibleOffsets
+  in (oi+i2026, oj+j2026)
+
 
 main =
   do input <- fmap (makeGraph . parseInput) (openInput "input")
