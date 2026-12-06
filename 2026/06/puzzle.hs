@@ -1,6 +1,5 @@
 import GHC.Float
 import Data.Maybe
-import Data.Bifunctor
 
 openInput :: FilePath -> IO [String]
 openInput path =
@@ -66,14 +65,11 @@ minList (x:q) f =
     Just y  | f x y == LT -> Just x
             | otherwise   -> Just y
 
-applyMaybe :: Maybe a -> (a -> b) -> Maybe b
-applyMaybe Nothing _  = Nothing
-applyMaybe (Just x) f = Just (f x)
-
 minTimeAmongNeighbours :: [Int] -> [(Int, Int)] -> Maybe Int
-minTimeAmongNeighbours neighbours visited =
+minTimeAmongNeighbours neighbours visited = do
   let visitedNeighbours = filter (\(x, _) -> x `elem` neighbours) visited
-  in applyMaybe (minList visitedNeighbours (\(_, t1) (_, t2) -> compare t1 t2)) snd
+  minElement <- minList visitedNeighbours (\(_, t1) (_, t2) -> compare t1 t2)
+  return (snd minElement)
 
 deleteNothings :: [(a, Maybe b, c)] -> [(a, b, c)]
 deleteNothings [] = []
@@ -133,10 +129,10 @@ nextCoordinates (i, j) len right
 findCoordinatesOffset ::
   [Int] -> [(Int, (Int, Int))] -> (Int, Int) -> Int -> Bool -> Maybe (Int, Int)
   -> Maybe (Int, Int) -> Maybe ((Int, Int), (Int, Int))
-findCoordinatesOffset [] _ _ _ _ offset coord2026 =
-  case (offset, coord2026) of
-    (Just o, Just c) -> Just (o, c)
-    _                -> Nothing
+findCoordinatesOffset [] _ _ _ _ offset coord2026 = do
+  o <- offset
+  c <- coord2026
+  return (o, c)
 findCoordinatesOffset (x:q) constraints (i, j) len right offset coord2026 =
   case (lookup x constraints, offset) of
     (Nothing, _)                 ->
