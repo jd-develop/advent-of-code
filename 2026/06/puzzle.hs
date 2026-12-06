@@ -1,0 +1,123 @@
+import Data.Maybe
+import Data.Bifunctor
+
+openInput :: FilePath -> IO [String]
+openInput path =
+  fmap lines content
+  where content = readFile path
+
+
+splitOnFirstOccurrence :: Eq a => [a] -> a -> ([a], [a])
+splitOnFirstOccurrence [] _ = ([], [])
+splitOnFirstOccurrence (x:q) e
+  | x == e    = ([], q)
+  | otherwise =
+    let (a, b) = splitOnFirstOccurrence q e in
+    (x:a, b)
+
+split :: Eq a => [a] -> a -> [[a]] -> [[a]]
+split [] _ acc = reverse (map reverse acc)
+split (x:q) e acc
+  | x == e    = split q e ([]:acc)
+  | otherwise =
+    case acc of
+      []   -> split q e [[x]]
+      l:q' -> split q e ((x:l):q')
+
+parseOneLine :: String -> (Int, [Int])
+parseOneLine s =
+  let (left, right) = splitOnFirstOccurrence s '-'
+      numberLeft    = read left
+      numbersRight  = map read (split right ',' [[]])
+  in (numberLeft, numbersRight)
+
+parseInput :: [String] -> [(Int, [Int])]
+parseInput = map parseOneLine
+
+insert :: Ord a => a -> [a] -> [a]
+insert e [] = [e]
+insert e (x:q)
+  | x < e     = x : insert e q
+  | x == e    = x:q
+  | otherwise = e:x:q
+
+addEdge :: [(Int, [Int])] -> Int -> Int -> [(Int, [Int])]
+addEdge [] i j = [(i, [j])]
+addEdge ((x, l):q) i j
+  | x == i    = (x, insert j l):q
+  | otherwise = (x, l) : addEdge q i j
+
+makeGraph :: [(Int, [Int])] -> [(Int, [Int])]
+makeGraph [] = []
+makeGraph ((x, l):q) =
+  let graph  = makeGraph q
+      graph' = foldl (`addEdge` x) graph l
+  in foldl (\res j -> addEdge res j x) graph' l
+
+neighbours :: [(Int, [Int])] -> Int -> [Int]
+neighbours g x = fromMaybe [] (lookup x g)
+
+minList :: [a] -> (a -> a -> Ordering) -> Maybe a
+minList [] _ = Nothing
+minList (x:q) f =
+  case minList q f of
+    Nothing -> Just x
+    Just y  | f x y == LT -> Just x
+            | otherwise   -> Just y
+
+applyMaybe :: Maybe a -> (a -> b) -> Maybe b
+applyMaybe Nothing _  = Nothing
+applyMaybe (Just x) f = Just (f x)
+
+minTimeAmongNeighbours :: [Int] -> [(Int, Int)] -> Maybe Int
+minTimeAmongNeighbours neighbours visited =
+  let visitedNeighbours = filter (\(x, _) -> x `elem` neighbours) visited
+  in applyMaybe (minList visitedNeighbours (\(_, t1) (_, t2) -> compare t1 t2)) snd
+
+deleteNothings :: [(a, Maybe b, c)] -> [(a, b, c)]
+deleteNothings [] = []
+deleteNothings ((_, Nothing, _):q) = deleteNothings q
+deleteNothings ((x, Just y, z):q) = (x, y, z) : deleteNothings q
+
+fst3 :: (a, b, c) -> a
+fst3 (x, _, _) = x
+
+-- graph, visited, vertex, time
+findNext :: [(Int, [Int])] -> [(Int, Int)] -> Int -> Int -> Int
+findNext graph visited vertex time =
+  let potentialNeighbours =
+        filter (\x -> all ((x /=) . fst) visited) (neighbours graph vertex)
+      neighboursNeighbours =
+        map (\x -> (x, neighbours graph x)) potentialNeighbours
+      neighboursWithData =
+        map (\(x, ns) -> (x, minTimeAmongNeighbours ns visited, length ns)) neighboursNeighbours
+      candidates = deleteNothings neighboursWithData
+  in maybe vertex fst3 (minList candidates (\(_, i, j) (_, i', j') -> compare (i, j) (i', j')))
+
+-- graph, visited + times, current time, current vertex -> zigzag path
+zigzag :: [(Int, [Int])] -> [(Int, Int)] -> Int -> Int -> [Int]
+zigzag graph visited time vertex
+  | next == vertex = [vertex]
+  | otherwise      = vertex : zigzag graph ((next, time+1):visited) (time+1) next
+    where next = findNext graph visited vertex time
+
+findCorners :: [(Int, [Int])] -> [Int]
+findCorners graph =
+  map fst (filter (\(_, l) -> length l == 2) graph)
+
+solvePartOne :: [(Int, [Int])] -> Int
+solvePartOne g =
+  let corners = findCorners g
+      start   = head corners
+      path    = zigzag g [(start, 0)] 0 start
+      middle  = length path `div` 2
+  in path !! middle
+
+solvePartTwo :: [(Int, [Int])] -> ()
+solvePartTwo _ = ()
+
+main =
+  do input <- fmap (makeGraph . parseInput) (openInput "input")
+     print (solvePartOne input)
+     print (solvePartTwo input)
+
