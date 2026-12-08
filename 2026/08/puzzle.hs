@@ -5,13 +5,6 @@ openInput path = do
   content <- readFile path
   return (lines content)
 
-filterMap :: (a -> Maybe b) -> [a] -> [b]
-filterMap _ [] = []
-filterMap f (x:q) =
-  case f x of
-    Just y -> y:filterMap f q
-    Nothing -> filterMap f q
-
 parseInput :: [String] -> (String, Int, Int)
 parseInput [
     'S':'e':'e':'d':':':' ':s,
